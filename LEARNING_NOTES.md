@@ -47,3 +47,19 @@ A step-by-step revision guide for this MERN project.
 - **Safe `.env` path:** Used `dotenv.config({ path: path.join(__dirname, '.env') })` so `server/.env` loads regardless of which directory Node is run from.
 - **DB-first startup:** `startServer()` runs `await connectDB()` *before* `app.listen(PORT)`.
 - **Live health check (`GET /api/health`):** Checks `mongoose.connection.readyState === 1` and returns `200 OK` (`connected`) or `503` (`disconnected`).
+
+---
+
+## Step 4: User and Task Mongoose Schemas (`step-4`)
+**Files created:** `server/models/User.js`, `server/models/Task.js`
+
+- **Schema vs. Model:**
+  - A **Schema** defines the blueprint (field types, defaults, validation rules).
+  - A **Model** (`mongoose.model('Task', taskSchema)`) wraps the schema so we can run DB operations (`Task.create`, `Task.find`, `Task.findByIdAndDelete`, etc.) on the `tasks` collection.
+- **User schema highlights:**
+  - `unique: true` + `lowercase: true` on `email` prevents duplicate accounts (`User@Mail.com` and `user@mail.com` become the same).
+  - `select: false` on `password` prevents the password hash from accidentally leaking in API responses (we opt-in during login with `.select('+password')`).
+- **Task schema & Relationships:**
+  - `user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true }` creates a **one-to-many relationship** (1 User → many Tasks) and lets us enforce that users only access their own tasks.
+  - `enum` restricts `status` to `['pending', 'completed']` and `priority` to `['low', 'medium', 'high']`.
+  - `{ timestamps: true }` automatically manages `createdAt` and `updatedAt`.
