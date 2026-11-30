@@ -88,3 +88,26 @@ A step-by-step revision guide for this MERN project.
   - Login explicitly uses `.select('+password')` since `User.js` hides `password` by default (`select: false`).
   - Login returns the same generic `401 Invalid email or password` whether the email or password is wrong so attackers can't guess registered emails.
   - HTTP status codes used: `201 Created` (register), `200 OK` (login), `400 Bad Request` (missing/short input), `401 Unauthorized` (bad credentials), `409 Conflict` (duplicate email).
+
+---
+
+## Step 6: Auth Middleware & Protected Task CRUD APIs (`step-6`)
+**Files created/updated:** `server/middleware/authMiddleware.js`, `server/controllers/taskController.js`, `server/routes/taskRoutes.js`, `server/controllers/authController.js`, `server/routes/authRoutes.js`, `server/server.js`
+
+- **Custom Auth Middleware (`protect`):**
+  - Reads `Authorization: Bearer <token>` from `req.headers.authorization`.
+  - Verifies signature & expiration with `jwt.verify(token, process.env.JWT_SECRET)`.
+  - Loads the user from MongoDB, attaches them to `req.user`, and calls `next()`.
+  - Rejects missing, tampered, or expired tokens with `401 Unauthorized`.
+- **Protecting All Task Routes at Once:**
+  - `router.use(protect)` inside `taskRoutes.js` runs the JWT check before every `/api/tasks` endpoint.
+  - Also added `GET /api/auth/me` (protected with `protect`) so React can restore the user's session on page refresh.
+- **REST CRUD Mapping:**
+  - **C**reate → `POST /api/tasks` (`201 Created`)
+  - **R**ead → `GET /api/tasks` (supports `?status=` and `?priority=`) & `GET /api/tasks/:id` (`200 OK`)
+  - **U**pdate → `PUT /api/tasks/:id` (`200 OK`, with `{ new: true, runValidators: true }`)
+  - **D**elete → `DELETE /api/tasks/:id` (`200 OK`)
+- **Authorization / Ownership Rules (Critical Security Habits):**
+  - Always set `user: req.user._id` on create — **never** trust a user ID sent in `req.body`.
+  - Always query with `{ _id: id, user: req.user._id }` on read/update/delete so users can **never** view, edit, or delete another user's tasks.
+  - Whitelist editable fields (`title`, `description`, `status`, `priority`, `dueDate`) so nobody can overwrite `user` ownership in `PUT`.

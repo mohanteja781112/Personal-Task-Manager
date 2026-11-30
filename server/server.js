@@ -5,6 +5,7 @@ const dotenv = require('dotenv');
 const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
+const taskRoutes = require('./routes/taskRoutes');
 
 // Load environment variables from server/.env regardless of where node is run from
 dotenv.config({ path: path.join(__dirname, '.env') });
@@ -37,8 +38,11 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Authentication routes (Register & Login)
+// Authentication routes (Register, Login & Current User)
 app.use('/api/auth', authRoutes);
+
+// Task CRUD routes (all protected by JWT middleware)
+app.use('/api/tasks', taskRoutes);
 
 // -------------------- Error Handling --------------------
 // Catch-all for unknown routes (404 Not Found)
@@ -56,6 +60,11 @@ app.use((err, req, res, next) => {
   if (err.name === 'ValidationError') {
     const messages = Object.values(err.errors).map((e) => e.message);
     return res.status(400).json({ message: messages.join(', ') });
+  }
+
+  // Mongoose invalid ObjectId error
+  if (err.name === 'CastError') {
+    return res.status(400).json({ message: 'Invalid resource ID format' });
   }
 
   // MongoDB duplicate key error (e.g., duplicate unique email)
