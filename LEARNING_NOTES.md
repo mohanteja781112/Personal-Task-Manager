@@ -3,6 +3,7 @@
 A step-by-step revision guide for this MERN project.
 
 > **Tip — Inspect Exact Code Changes with Git Tags:**
+>
 > - `git tag` — list all step tags
 > - `git show step-3` — view every line added/edited in Step 3
 > - `git diff step-2 step-3` — compare two steps side-by-side
@@ -10,6 +11,7 @@ A step-by-step revision guide for this MERN project.
 ---
 
 ## Step 1: Project Setup & Git Initialization (`step-1`)
+
 **Files created:** `.gitignore`, `README.md`, `server/`, `client/`
 
 - Separated backend (`server/`) and frontend (`client/`) so each has its own `package.json` and dependencies.
@@ -20,6 +22,7 @@ A step-by-step revision guide for this MERN project.
 ---
 
 ## Step 2: Basic Express Server (`step-2`)
+
 **Files created:** `server/package.json`, `server/.env.example`, `server/.env` (gitignored), `server/server.js`
 
 - **Packages installed:**
@@ -38,6 +41,7 @@ A step-by-step revision guide for this MERN project.
 ---
 
 ## Step 3: Connect MongoDB Atlas with Mongoose (`step-3`)
+
 **Files created/updated:** `server/config/db.js`, `server/server.js`, `server/.env.example`, `server/.env`
 
 - **Packages installed:** `mongoose` (ODM that gives MongoDB schemas, validation, and clean JS queries).
@@ -45,7 +49,7 @@ A step-by-step revision guide for this MERN project.
   - Uses `async / await` with `mongoose.connect(process.env.MONGO_URI)`.
   - Calls `process.exit(1)` if connecting fails so the server never runs silently broken.
 - **Safe `.env` path:** Used `dotenv.config({ path: path.join(__dirname, '.env') })` so `server/.env` loads regardless of which directory Node is run from.
-- **DB-first startup:** `startServer()` runs `await connectDB()` *before* `app.listen(PORT)`.
+- **DB-first startup:** `startServer()` runs `await connectDB()` _before_ `app.listen(PORT)`.
 - **Live health check (`GET /api/health`):** Checks `mongoose.connection.readyState === 1` and returns `200 OK` (`connected`) or `503` (`disconnected`).
 
 ---
@@ -63,3 +67,24 @@ A step-by-step revision guide for this MERN project.
   - `user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true }` creates a **one-to-many relationship** (1 User → many Tasks) and lets us enforce that users only access their own tasks.
   - `enum` restricts `status` to `['pending', 'completed']` and `priority` to `['low', 'medium', 'high']`.
   - `{ timestamps: true }` automatically manages `createdAt` and `updatedAt`.
+
+---
+
+## Step 5: Authentication APIs with `bcrypt` & `JWT` (`step-5`)
+**Files created/updated:** `server/utils/generateToken.js`, `server/controllers/authController.js`, `server/routes/authRoutes.js`, `server/server.js`, `server/.env.example`, `server/.env` (gitignored)
+
+- **Packages installed:** `bcrypt` (password hashing) and `jsonwebtoken` (signing/verifying JWTs).
+- **Routes vs. Controllers (Clean MVC separation):**
+  - `routes/authRoutes.js` maps URLs (`POST /api/auth/register`, `POST /api/auth/login`) using `express.Router()`.
+  - `controllers/authController.js` holds the actual business logic.
+- **Why `bcrypt` (Password Hashing)?**
+  - Never store plain-text passwords in a database.
+  - `bcrypt.genSalt(10)` adds random data (a salt) so two users with the same password still get completely different hashes.
+  - Hashing is **one-way** — during login we never "decrypt" it; instead we call `bcrypt.compare(plainPassword, user.password)`.
+- **How JWT (JSON Web Token) Works:**
+  - `jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' })` creates a signed 3-part string (`Header.Payload.Signature`).
+  - Only our server knows `JWT_SECRET`, so if anyone tampers with the payload (e.g., changing `id`), signature verification fails in Step 6.
+- **Security details:**
+  - Login explicitly uses `.select('+password')` since `User.js` hides `password` by default (`select: false`).
+  - Login returns the same generic `401 Invalid email or password` whether the email or password is wrong so attackers can't guess registered emails.
+  - HTTP status codes used: `201 Created` (register), `200 OK` (login), `400 Bad Request` (missing/short input), `401 Unauthorized` (bad credentials), `409 Conflict` (duplicate email).

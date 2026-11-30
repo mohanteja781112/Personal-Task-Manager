@@ -4,6 +4,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
 const connectDB = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
 
 // Load environment variables from server/.env regardless of where node is run from
 dotenv.config({ path: path.join(__dirname, '.env') });
@@ -36,6 +37,9 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Authentication routes (Register & Login)
+app.use('/api/auth', authRoutes);
+
 // -------------------- Error Handling --------------------
 // Catch-all for unknown routes (404 Not Found)
 app.use((req, res) => {
@@ -47,6 +51,18 @@ app.use((req, res) => {
 // Global error-handling middleware
 app.use((err, req, res, next) => {
   console.error('Server Error:', err.stack);
+
+  // Mongoose schema validation error
+  if (err.name === 'ValidationError') {
+    const messages = Object.values(err.errors).map((e) => e.message);
+    return res.status(400).json({ message: messages.join(', ') });
+  }
+
+  // MongoDB duplicate key error (e.g., duplicate unique email)
+  if (err.code === 11000) {
+    return res.status(409).json({ message: 'Duplicate field value entered' });
+  }
+
   res.status(err.status || 500).json({
     message: err.message || 'Internal Server Error',
   });
