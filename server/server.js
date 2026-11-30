@@ -1,17 +1,20 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const mongoose = require('mongoose');
+const connectDB = require('./config/db');
 
-// Load environment variables from server/.env into process.env
-dotenv.config();
+// Load environment variables from server/.env regardless of where node is run from
+dotenv.config({ path: path.join(__dirname, '.env') });
 
 const app = express();
 
 // -------------------- Middleware --------------------
-// 1. Allow cross-origin requests (so React on port 5173 can talk to Express on port 5000)
+// 1. Allow cross-origin requests (React -> Express)
 app.use(cors());
 
-// 2. Parse incoming JSON request bodies (makes req.body available in routes)
+// 2. Parse incoming JSON request bodies (populates req.body)
 app.use(express.json());
 
 // -------------------- Routes --------------------
@@ -22,11 +25,13 @@ app.get('/', (req, res) => {
   });
 });
 
-// Health check route (useful to verify the server is alive)
+// Health check route (reports both API and MongoDB status)
 app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    message: 'Server is running smoothly',
+  const isDbConnected = mongoose.connection.readyState === 1;
+
+  res.status(isDbConnected ? 200 : 503).json({
+    status: isDbConnected ? 'ok' : 'degraded',
+    database: isDbConnected ? 'connected' : 'disconnected',
     timestamp: new Date().toISOString(),
   });
 });
@@ -39,7 +44,7 @@ app.use((req, res) => {
   });
 });
 
-// Global error-handling middleware (4 parameters tells Express this handles errors)
+// Global error-handling middleware
 app.use((err, req, res, next) => {
   console.error('Server Error:', err.stack);
   res.status(err.status || 500).json({
@@ -50,6 +55,13 @@ app.use((err, req, res, next) => {
 // -------------------- Start Server --------------------
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+const startServer = async () => {
+  // Connect to MongoDB Atlas first, then start accepting HTTP requests
+  await connectDB();
+
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+};
+
+startServer();
