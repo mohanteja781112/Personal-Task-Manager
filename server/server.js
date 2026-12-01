@@ -69,7 +69,11 @@ app.use((err, req, res, next) => {
 
   // MongoDB duplicate key error (e.g., duplicate unique email)
   if (err.code === 11000) {
-    return res.status(409).json({ message: 'Duplicate field value entered' });
+    const field = Object.keys(err.keyValue || err.keyPattern || {})[0];
+    const message = field
+      ? `An account or record with that ${field} already exists`
+      : 'Duplicate field value entered';
+    return res.status(409).json({ message });
   }
 
   res.status(err.status || 500).json({
