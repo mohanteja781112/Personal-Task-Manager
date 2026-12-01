@@ -129,3 +129,23 @@ A step-by-step revision guide for this MERN project.
 - **Client-Side Routing & Route Protection (`react-router-dom`):**
   - `<Routes>` maps `/`, `/login`, and `/register` without reloading the browser page.
   - `<ProtectedRoute>` wraps `<DashboardPage />`: unauthenticated visitors are automatically redirected to `/login` via `<Navigate to="/login" replace />`.
+
+---
+
+## Step 8: Register & Login Pages Connected to Express (`step-8`)
+**Files updated:** `client/src/pages/RegisterPage.jsx`, `client/src/pages/LoginPage.jsx`, `client/src/index.css`
+
+- **Controlled Form Inputs:**
+  - Each `<input>` gets its `value` from React state (`formData.email`) and updates state on every keystroke via `onChange={handleChange}`. React is the single source of truth!
+  - One shared handler (`setFormData((prev) => ({ ...prev, [name]: value }))`) updates any field using the input's `name` attribute.
+- **Preventing Page Reload:**
+  - `e.preventDefault()` stops the browser's default HTML form submit (which would reload the page) so React can send an async `POST` JSON request via `apiRequest(...)`.
+- **Full-Stack Auth Flow End-to-End:**
+  1. User submits Register/Login form → `apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(...) })`
+  2. Express validates, checks `bcrypt`, returns `{ token, user }`
+  3. React calls `login(data.token, data.user)` from `AuthContext` → saves token in `localStorage` and sets `user` state
+  4. `navigate('/', { replace: true })` opens the protected Dashboard!
+- **UX & Safety Details:**
+  - Shows a disabled loading button (`"Logging in..."`) while submitting to prevent duplicate requests.
+  - Displays clear error messages (`alert-error`) from both client-side checks (e.g., mismatched passwords) and backend responses (e.g., `401 Invalid email or password`, `409 email exists`).
+  - Automatically redirects already-authenticated users from `/login` or `/register` back to `/`.
