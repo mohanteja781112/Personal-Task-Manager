@@ -149,3 +149,22 @@ A step-by-step revision guide for this MERN project.
   - Shows a disabled loading button (`"Logging in..."`) while submitting to prevent duplicate requests.
   - Displays clear error messages (`alert-error`) from both client-side checks (e.g., mismatched passwords) and backend responses (e.g., `401 Invalid email or password`, `409 email exists`).
   - Automatically redirects already-authenticated users from `/login` or `/register` back to `/`.
+
+---
+
+## Step 9: Task Dashboard & Full CRUD UI (`step-9`)
+**Files created/updated:** `client/src/pages/DashboardPage.jsx`, `client/src/components/TaskForm.jsx`, `client/src/components/TaskList.jsx`, `client/src/components/TaskItem.jsx`, `client/src/index.css`
+
+- **Component Hierarchy & Lifting State Up:**
+  - `DashboardPage` owns the `tasks` array and `editingTask` state, and passes data + callback props down to `TaskForm` and `TaskList` → `TaskItem`.
+  - When a child component triggers an action (Add, Edit, Toggle Complete, Delete), it calls the parent callback, which calls Express and updates `tasks` cleanly in one place.
+- **Fetching Data on Mount (`useEffect`):**
+  - `useEffect(() => { fetchTasks(); }, [])` runs once when the Dashboard opens, calling `GET /api/tasks` (with the JWT attached automatically by `apiClient.js`).
+- **Immutable State Updates in React (Never mutate state arrays directly!):**
+  - **Create:** `setTasks((prev) => [data.task, ...prev])`
+  - **Update / Toggle:** `setTasks((prev) => prev.map((t) => (t._id === updated._id ? updated : t)))`
+  - **Delete:** `setTasks((prev) => prev.filter((t) => t._id !== id))`
+- **Derived State:**
+  - `totalCount`, `completedCount`, and `pendingCount` are calculated directly from `tasks` on every render — no redundant `useState` that could get out of sync!
+- **React Keys (`key={task._id}`):**
+  - Helps React identify which task card was added, edited, or deleted without re-rendering the entire list.
