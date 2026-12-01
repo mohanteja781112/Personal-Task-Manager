@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiRequest } from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import TaskForm from '../components/TaskForm';
+import TaskFilters from '../components/TaskFilters';
 import TaskList from '../components/TaskList';
 
 export default function DashboardPage() {
@@ -12,6 +13,11 @@ export default function DashboardPage() {
   const [submitting, setSubmitting] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [error, setError] = useState('');
+
+  // Filter states (Step 10)
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Fetch all tasks belonging to the logged-in user when Dashboard mounts
   useEffect(() => {
@@ -100,10 +106,36 @@ export default function DashboardPage() {
     }
   };
 
-  // Derived summary statistics (no extra state needed!)
+  const handleResetFilters = () => {
+    setStatusFilter('all');
+    setPriorityFilter('all');
+    setSearchQuery('');
+  };
+
+  // Derived summary statistics (always reflect all tasks)
   const totalCount = tasks.length;
   const completedCount = tasks.filter((t) => t.status === 'completed').length;
   const pendingCount = totalCount - completedCount;
+
+  // Derived filtered list (no redundant state needed!)
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredTasks = tasks.filter((task) => {
+    const matchesStatus =
+      statusFilter === 'all' || task.status === statusFilter;
+    const matchesPriority =
+      priorityFilter === 'all' || task.priority === priorityFilter;
+    const matchesSearch =
+      !normalizedSearch ||
+      task.title.toLowerCase().includes(normalizedSearch) ||
+      (task.description || '').toLowerCase().includes(normalizedSearch);
+
+    return matchesStatus && matchesPriority && matchesSearch;
+  });
+
+  const hasActiveFilters =
+    statusFilter !== 'all' ||
+    priorityFilter !== 'all' ||
+    normalizedSearch.length > 0;
 
   return (
     <section className="container">
@@ -147,10 +179,25 @@ export default function DashboardPage() {
           />
         </aside>
 
-        <div>
+        <div className="tasks-column">
+          <TaskFilters
+            statusFilter={statusFilter}
+            onStatusChange={setStatusFilter}
+            priorityFilter={priorityFilter}
+            onPriorityChange={setPriorityFilter}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            hasActiveFilters={hasActiveFilters}
+            onResetFilters={handleResetFilters}
+            visibleCount={filteredTasks.length}
+            totalCount={totalCount}
+          />
+
           <TaskList
-            tasks={tasks}
+            tasks={filteredTasks}
             loading={loading}
+            hasActiveFilters={hasActiveFilters}
+            onResetFilters={handleResetFilters}
             onToggleComplete={handleToggleComplete}
             onEdit={(task) => setEditingTask(task)}
             onDelete={handleDeleteTask}

@@ -168,3 +168,19 @@ A step-by-step revision guide for this MERN project.
   - `totalCount`, `completedCount`, and `pendingCount` are calculated directly from `tasks` on every render — no redundant `useState` that could get out of sync!
 - **React Keys (`key={task._id}`):**
   - Helps React identify which task card was added, edited, or deleted without re-rendering the entire list.
+
+---
+
+## Step 10: Filtering, Responsive CSS & Final Polish (`step-10`)
+**Files created/updated:** `client/src/components/TaskFilters.jsx`, `client/src/pages/DashboardPage.jsx`, `client/src/components/TaskList.jsx`, `client/src/index.css`, `README.md`
+
+- **Client-Side Filtering with Derived State:**
+  - `DashboardPage` keeps `statusFilter`, `priorityFilter`, and `searchQuery` in state, and computes `filteredTasks = tasks.filter(...)` directly during render.
+  - Because `filteredTasks` is derived (not stored in separate state), toggling a task from `pending` → `completed` while viewing the **Pending** tab immediately removes it from that filtered view automatically!
+- **Separate Empty States:**
+  - Shows `"No tasks yet"` when the user has 0 total tasks, vs. `"No matching tasks"` with a **Reset Filters** button when filters hide existing tasks.
+- **Responsive CSS Media Queries:**
+  - `@media (max-width: 900px)` collapses the 2-column `.dashboard-grid` into 1 column for tablets.
+  - `@media (max-width: 600px)` stacks task action buttons neatly, expands filter pills to full width, and makes summary stat cards share space evenly on phones.
+  - `@media (max-width: 440px)` stacks Priority & Due Date inputs vertically.
+- **Portfolio-Ready `README.md`:** Documented features, architecture, API endpoints table, setup steps, and Git step tags (`step-1` → `step-10`).
