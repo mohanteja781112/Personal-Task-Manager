@@ -169,6 +169,17 @@ a:hover {
   background: var(--bg);
 }
 
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn-ghost:hover {
+  background: var(--bg);
+  color: var(--text);
+  text-decoration: none;
+}
+
 /* -------------------- Forms & Alerts (Step 8) -------------------- */
 .auth-subtitle {
   margin-bottom: 1.4rem;

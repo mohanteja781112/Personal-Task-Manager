@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
@@ -9,6 +9,9 @@ export default function Navbar() {
     logout();
     navigate('/login');
   };
+
+  const getNavButtonClass = ({ isActive }) =>
+    isActive ? 'btn btn-primary' : 'btn btn-ghost';
 
   return (
     <header className="navbar">
@@ -22,18 +25,22 @@ export default function Navbar() {
           {isAuthenticated ? (
             <>
               <span className="nav-user">Hi, {user.name}</span>
-              <button type="button" className="btn btn-outline" onClick={handleLogout}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={handleLogout}
+              >
                 Logout
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className="nav-link">
+              <NavLink to="/login" className={getNavButtonClass}>
                 Login
-              </Link>
-              <Link to="/register" className="btn btn-primary">
+              </NavLink>
+              <NavLink to="/register" className={getNavButtonClass}>
                 Register
-              </Link>
+              </NavLink>
             </>
           )}
         </nav>
