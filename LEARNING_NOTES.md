@@ -111,3 +111,21 @@ A step-by-step revision guide for this MERN project.
   - Always set `user: req.user._id` on create — **never** trust a user ID sent in `req.body`.
   - Always query with `{ _id: id, user: req.user._id }` on read/update/delete so users can **never** view, edit, or delete another user's tasks.
   - Whitelist editable fields (`title`, `description`, `status`, `priority`, `dueDate`) so nobody can overwrite `user` ownership in `PUT`.
+
+---
+
+## Step 7: Scaffold React App, Routing & Auth Context (`step-7`)
+**Files created:** `client/package.json`, `client/vite.config.js`, `client/index.html`, `client/.env.example`, `client/.env` (gitignored), `client/src/main.jsx`, `client/src/App.jsx`, `client/src/index.css`, `client/src/api/apiClient.js`, `client/src/context/AuthContext.jsx`, `client/src/components/Navbar.jsx`, `client/src/components/ProtectedRoute.jsx`, `client/src/pages/LoginPage.jsx`, `client/src/pages/RegisterPage.jsx`, `client/src/pages/DashboardPage.jsx`
+
+- **Single-Page Application (SPA) with Vite + React:**
+  - `client/index.html` has one `<div id="root"></div>`; `main.jsx` mounts our entire React tree inside it.
+  - Vite exposes frontend env vars only when prefixed with **`VITE_`** (`import.meta.env.VITE_API_URL`).
+- **Central API Helper (`apiClient.js`):**
+  - Wraps `fetch()` so every API call automatically sends JSON, attaches `Authorization: Bearer <token>` from `localStorage`, and throws readable error messages from our Express backend.
+- **Global Auth State with React Context (`AuthContext.jsx`):**
+  - Avoids passing `user` and `logout` props down through every layer ("prop drilling").
+  - Uses `useState` + `useEffect` to automatically call `GET /api/auth/me` on page refresh so logged-in users stay logged in (and expired tokens get cleared automatically).
+  - Exposes a custom hook `useAuth()`.
+- **Client-Side Routing & Route Protection (`react-router-dom`):**
+  - `<Routes>` maps `/`, `/login`, and `/register` without reloading the browser page.
+  - `<ProtectedRoute>` wraps `<DashboardPage />`: unauthenticated visitors are automatically redirected to `/login` via `<Navigate to="/login" replace />`.
